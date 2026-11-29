@@ -33,14 +33,14 @@ yabo-column/
 │   │   └── rank.server.ts       # 贝叶斯加权排行（stories / figures）
 │   ├── routes/
 │   │   ├── _index.tsx           # 首页：三板块导流 + 榜单
-│   │   ├── api.upload.tsx       # POST /api/upload 图片上传（R2）
+│   │   ├── api.upload.tsx       # POST /api/upload 图片上传（R2 优先，未开通时写 D1 media 表）
 │   │   ├── auth.login.tsx       # 登录
 │   │   ├── auth.logout.tsx      # 退出
 │   │   ├── auth.register.tsx    # 注册（邮箱验证码）
 │   │   ├── market._index.tsx    # 闲置列表 + 分类筛选
 │   │   ├── market.new.tsx       # 发布闲置（最多 6 张图）
 │   │   ├── market.$id.tsx       # 闲置详情 + 约见表单 + 卖家处理
-│   │   ├── media.$.tsx          # GET /media/* 从 R2 读图
+│   │   ├── media.$.tsx          # GET /media/* 读图（R2 → D1 兜底）
 │   │   ├── roast._index.tsx     # 避吃榜列表 + 领奖台
 │   │   ├── roast.new.tsx        # 添加避吃对象
 │   │   ├── roast.$id.tsx        # 避吃详情 + 打分评价
@@ -163,23 +163,23 @@ npx wrangler kv namespace create RATE
 | Pages 生产项目 | `yabo-column-git`（**Git 集成**，推送 `main` 自动构建部署） |
 | 生产域名 | https://yabo-column-git.pages.dev （已上线，四页 HTTP 200，404 正常） |
 | 旧直传项目 | `yabo-column`（Direct Upload，仅保留历史部署，不再更新） |
-| 自定义域 | `yabo.alanwakelhk.xyz`（已从旧项目迁至 `yabo-column-git`，状态 initializing，**CNAME 记录待补**） |
-| D1 | `yabo-db` / `8a5d89c2-4142-4456-baa5-3bfb6b76c07d` / 线上已执行 `0001_init.sql`（9 张表） |
+| 自定义域 | `yabo.alanwakelhk.xyz`（**已生效**，CNAME → `yabo-column-git.pages.dev` 已代理，Pages 域名状态 active，HTTPS 200） |
+| D1 | `yabo-db` / `8a5d89c2-4142-4456-baa5-3bfb6b76c07d` / 线上已执行 `0001_init.sql` + `0002_media.sql`（13 张表，含 `media`） |
 | KV | `yabo-column-RATE` / `a72c5056fe6b41b1bdfdb70ccab79514` |
-| R2 | `yabo-media` **未启用**（建桶返回 code 10042，需先在 Dashboard 开通 R2） |
+| R2 | `yabo-media` **未启用**（需先在 Dashboard 添加付款方式再订阅 R2）；图片当前由 D1 的 `media` 表兜底 |
 | 环境变量 | `CODE_SECRET`、`SESSION_SECRET`（secret_text，已通过 `wrangler pages secret put` 写入）；`ALLOW_TEST_CODE=1` 由 `wrangler.toml` 的 `[vars]` 随部署注入 |
 | 邮件服务 | Resend 未接入（缺 `RESEND_API_KEY`），验证码暂以内测回显下发 |
 | 自动部署 | 推送 `main` → GitHub Actions → Cloudflare 部署钩子 → 自动构建（`CF_DEPLOY_HOOK` 存在仓库 Secret 中） |
 
-自定义域名需要在 `alanwakelhk.xyz` 区域手动补一条记录（当前 API 令牌无 DNS 写权限，返回 code 10000）：
+自定义域名已完成接入（`alanwakelhk.xyz` 区域）：
 
 ```
-类型 CNAME  名称 yabo  目标 yabo-column-git.pages.dev  代理 已代理(橙色云)
+类型 CNAME  名称 yabo  目标 yabo-column-git.pages.dev  代理 已代理(橙色云)   TTL 自动
 ```
 
-补齐后 Cloudflare 会自动签发证书，`https://yabo.alanwakelhk.xyz` 即可访问。
+Pages 域名状态已变为 `active`，证书已由 Cloudflare 自动签发，`https://yabo.alanwakelhk.xyz` 四页 HTTP 200、不存在页 404。
 
-R2 开通后，把 `wrangler.toml` 中被注释的三行恢复并重新部署即可启用图片上传：
+图片存储：R2 未开通前，`/api/upload` 写入 D1 的 `media` 表（base64，单张 ≤ 600KB），`/media/*` 先查 R2、未命中再查 D1，前端无需改动。开通 R2 后把 `wrangler.toml` 中被注释的三行恢复并重新部署，上传会自动优先走 R2（单张上限恢复到 5MB）：
 
 ```toml
 [[r2_buckets]]
@@ -225,7 +225,7 @@ git add -A && git commit -m "feat: xxx" && git push origin main
    - 未配置邮件服务时：若环境变量 `ALLOW_TEST_CODE=1` 则回显验证码（当前生产环境处于该内测状态），否则返回 503 并提示联系站长。
    - **正式对外开放前必做**：在 Cloudflare Pages 环境变量中删除 `ALLOW_TEST_CODE`，并配置 `RESEND_API_KEY` 与 `MAIL_FROM`（发件域名需在 Resend 完成 SPF/DKIM 验证）。
 2. **无支付**：站内不提供任何支付、担保交易、资金托管能力，仅做信息发布与约见沟通。
-3. **图片上传**：单张 ≤ 5MB，仅 JPG / PNG / WebP；服务端按 `scope/{userId}/` 前缀校验归属。
+3. **图片上传**：仅 JPG / PNG / WebP；有 R2 时单张 ≤ 5MB，仅 D1 兜底时单张 ≤ 600KB；服务端按 `scope/{userId}/` 前缀校验归属。
 4. **KV 限流预留未接入**：`RATE` 绑定已在 `wrangler.toml` 中声明，业务侧暂未启用；如需防刷可在 `api.upload` 与 `auth` 路由加计数。
 5. **举报入口**：`reports` 表已建，前端暂未提供入口。
 
