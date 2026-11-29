@@ -163,19 +163,21 @@ npx wrangler kv namespace create RATE
 | Pages 生产项目 | `yabo-column-git`（**Git 集成**，推送 `main` 自动构建部署） |
 | 生产域名 | https://yabo-column-git.pages.dev （已上线，四页 HTTP 200，404 正常） |
 | 旧直传项目 | `yabo-column`（Direct Upload，仅保留历史部署，不再更新） |
-| 自定义域 | `yabo.alanwakelhk.xyz`（已加入项目，状态 initializing，**CNAME 记录待补**） |
+| 自定义域 | `yabo.alanwakelhk.xyz`（已从旧项目迁至 `yabo-column-git`，状态 initializing，**CNAME 记录待补**） |
 | D1 | `yabo-db` / `8a5d89c2-4142-4456-baa5-3bfb6b76c07d` / 线上已执行 `0001_init.sql`（9 张表） |
 | KV | `yabo-column-RATE` / `a72c5056fe6b41b1bdfdb70ccab79514` |
 | R2 | `yabo-media` **未启用**（建桶返回 code 10042，需先在 Dashboard 开通 R2） |
-| 环境变量 | `CODE_SECRET`、`SESSION_SECRET`（secret_text）；`ALLOW_TEST_CODE=1`（内测回显，开放注册前删除） |
+| 环境变量 | `CODE_SECRET`、`SESSION_SECRET`（secret_text，已通过 `wrangler pages secret put` 写入）；`ALLOW_TEST_CODE=1` 由 `wrangler.toml` 的 `[vars]` 随部署注入 |
 | 邮件服务 | Resend 未接入（缺 `RESEND_API_KEY`），验证码暂以内测回显下发 |
 | 自动部署 | 推送 `main` → GitHub Actions → Cloudflare 部署钩子 → 自动构建（`CF_DEPLOY_HOOK` 存在仓库 Secret 中） |
 
-自定义域名需要在 `alanwakelhk.xyz` 区域手动补一条记录：
+自定义域名需要在 `alanwakelhk.xyz` 区域手动补一条记录（当前 API 令牌无 DNS 写权限，返回 code 10000）：
 
 ```
-类型 CNAME  名称 yabo  目标 yabo-column.pages.dev  代理 已代理(橙色云)
+类型 CNAME  名称 yabo  目标 yabo-column-git.pages.dev  代理 已代理(橙色云)
 ```
+
+补齐后 Cloudflare 会自动签发证书，`https://yabo.alanwakelhk.xyz` 即可访问。
 
 R2 开通后，把 `wrangler.toml` 中被注释的三行恢复并重新部署即可启用图片上传：
 
