@@ -41,6 +41,13 @@ export async function action({ request, context }: ActionFunctionArgs) {
   const ext = EXT[file.type];
   const key = `${scope}/${user.id}/${newId()}.${ext}`;
 
+  if (!env.BUCKET) {
+    return json(
+      { ok: false, error: "图片上传暂未开放：对象存储尚未开通，可直接提交不含图片的内容" },
+      { status: 503 },
+    );
+  }
+
   await env.BUCKET.put(key, file.stream(), {
     httpMetadata: { contentType: file.type },
   });

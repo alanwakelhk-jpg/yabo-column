@@ -156,8 +156,10 @@ npx wrangler kv namespace create RATE
 
 | 项 | 值 / 状态 |
 | --- | --- |
-| Pages 项目 | `yabo-column`（生产分支 `main`） |
-| 生产域名 | https://yabo-column.pages.dev （已上线，HTTP 200） |
+| GitHub 仓库 | https://github.com/alanwakelhk-jpg/yabo-column （public，`main`） |
+| Pages 生产项目 | `yabo-column-git`（**Git 集成**，推送 `main` 自动构建部署） |
+| 生产域名 | https://yabo-column-git.pages.dev （已上线，四页 HTTP 200，404 正常） |
+| 旧直传项目 | `yabo-column`（Direct Upload，仅保留历史部署，不再更新） |
 | 自定义域 | `yabo.alanwakelhk.xyz`（已加入项目，状态 initializing，**CNAME 记录待补**） |
 | D1 | `yabo-db` / `8a5d89c2-4142-4456-baa5-3bfb6b76c07d` / 线上已执行 `0001_init.sql`（9 张表） |
 | KV | `yabo-column-RATE` / `a72c5056fe6b41b1bdfdb70ccab79514` |
@@ -178,14 +180,18 @@ binding = "BUCKET"
 bucket_name = "yabo-media"
 ```
 
-日常部署（改了代码之后）：
+日常部署（改了代码之后）：推到 `main` 即自动构建并发布，无需手动执行 wrangler。
 
 ```bash
-npm run build
-npx wrangler pages deploy ./public --project-name yabo-column --branch main
+git add -A && git commit -m "feat: xxx" && git push origin main
 ```
 
+构建配置（云端已设置）：构建命令 `npm run build`，输出目录 `public`，根目录 `/`。
+手动兜底部署：`npm run build && npx wrangler pages deploy ./public --project-name yabo-column-git --branch main`。
+
 修改服务端密钥后必须重新部署一次才会生效。
+
+> 注意：本机到 `github.com:443` 的网络当前不稳定（TLS 被重置），`git push` 可能失败；此时可用 GitHub API 提交（见仓库 issue 记录）或在其他网络环境推送。
 
 ---
 
