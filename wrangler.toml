@@ -3,6 +3,11 @@ compatibility_date = "2025-01-01"
 compatibility_flags = ["nodejs_compat"]
 pages_build_output_dir = "./public"
 
+# 验证码内测回显开关：邮件服务（RESEND_API_KEY）未配置时，置 "1" 才会把验证码回显到页面。
+# 正式对外开放注册前，把这里改成 "0" 并配置 RESEND_API_KEY / MAIL_FROM。
+[vars]
+ALLOW_TEST_CODE = "1"
+
 [[d1_databases]]
 binding = "DB"
 database_name = "yabo-db"
