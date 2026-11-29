@@ -2,6 +2,7 @@ import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "@remi
 import { json, redirect } from "@remix-run/cloudflare";
 import { Form, Link, useActionData, useNavigation } from "@remix-run/react";
 import { consumeCode, createSession, getCurrentUser, hashPassword, issueCode } from "~/lib/auth.server";
+import { sendCodeMail } from "~/lib/mail.server";
 import { newId, nowSec } from "~/lib/ids";
 
 export const meta: MetaFunction = () => [{ title: "注册 · 鸭脖专栏" }];
@@ -32,13 +33,22 @@ export async function action({ request, context }: ActionFunctionArgs) {
     if (!EMAIL_RE.test(email)) return json({ error: "请输入正确的邮箱地址" }, { status: 400 });
     try {
       const code = await issueCode(env, email, "register");
-      // 开发模式：直接把验证码回显到页面。
-      // 上线前必须接入 Resend / Email Routing 发送邮件，并删除这里的回显。
-      return json({
-        ok: true,
-        devCode: code,
-        notice: "开发模式：验证码已直接返回，正式环境请配置邮件服务",
-      });
+      const mail = await sendCodeMail(env, email, code, "register");
+      if (mail.sent) {
+        return json({ ok: true, notice: `验证码已发送至 ${email}，5 分钟内有效，请查收收件箱与垃圾邮件` });
+      }
+      // 邮件服务不可用时的降级：仅在内测开关打开时回显验证码
+      if (env.ALLOW_TEST_CODE === "1") {
+        return json({
+          ok: true,
+          devCode: code,
+          notice: "内测模式：邮件服务尚未配置，验证码临时回显，请勿对外公开注册入口",
+        });
+      }
+      return json(
+        { error: `验证码邮件暂时无法发送（${mail.reason ?? "邮件服务未配置"}），请联系站长` },
+        { status: 503 }
+      );
     } catch (e) {
       return json({ error: (e as Error).message }, { status: 400 });
     }

@@ -130,6 +130,9 @@ npx wrangler kv namespace create RATE
 | --- | --- | --- |
 | `SESSION_SECRET` | 会话签名/加盐 | 32 位以上随机串 |
 | `CODE_SECRET` | 邮箱验证码哈希加盐 | 32 位以上随机串 |
+| `RESEND_API_KEY` | 验证码邮件发送（Resend） | 配好后验证码只走邮件、不回显 |
+| `MAIL_FROM` | 邮件发件人 | 形如 `鸭脖专栏 <noreply@your-domain>`，域名需在 Resend 验证 |
+| `ALLOW_TEST_CODE` | 内测回显开关 | 仅内测期设为 `1`；对外开放注册前删除 |
 
 本地写入 `.dev.vars`（已在 `.gitignore` 中忽略，切勿提交）。
 
@@ -164,7 +167,9 @@ npx wrangler kv namespace create RATE
 | D1 | `yabo-db` / `8a5d89c2-4142-4456-baa5-3bfb6b76c07d` / 线上已执行 `0001_init.sql`（9 张表） |
 | KV | `yabo-column-RATE` / `a72c5056fe6b41b1bdfdb70ccab79514` |
 | R2 | `yabo-media` **未启用**（建桶返回 code 10042，需先在 Dashboard 开通 R2） |
-| 环境变量 | `CODE_SECRET`、`SESSION_SECRET` 已在生产环境配置（secret_text） |
+| 环境变量 | `CODE_SECRET`、`SESSION_SECRET`（secret_text）；`ALLOW_TEST_CODE=1`（内测回显，开放注册前删除） |
+| 邮件服务 | Resend 未接入（缺 `RESEND_API_KEY`），验证码暂以内测回显下发 |
+| 自动部署 | 推送 `main` → GitHub Actions → Cloudflare 部署钩子 → 自动构建（`CF_DEPLOY_HOOK` 存在仓库 Secret 中） |
 
 自定义域名需要在 `alanwakelhk.xyz` 区域手动补一条记录：
 
@@ -213,7 +218,10 @@ git add -A && git commit -m "feat: xxx" && git push origin main
 
 ## 已知限制 / 上线前必做
 
-1. **注册验证码为开发模式回显**：`auth.register.tsx` 的 `send-code` 会把验证码直接返回前端（`devCode`），便于本地自测。**上线前必须接入邮件服务（如 Resend）并删除该字段回显**，否则任何人都能自助注册任意邮箱。
+1. **注册验证码走邮件（Resend），内测模式仍会回显**：
+   - 配置 `RESEND_API_KEY` 后，`send-code` 请求会调用 Resend 发送 6 位验证码邮件，页面只提示「已发送」，**不再回显验证码**。
+   - 未配置邮件服务时：若环境变量 `ALLOW_TEST_CODE=1` 则回显验证码（当前生产环境处于该内测状态），否则返回 503 并提示联系站长。
+   - **正式对外开放前必做**：在 Cloudflare Pages 环境变量中删除 `ALLOW_TEST_CODE`，并配置 `RESEND_API_KEY` 与 `MAIL_FROM`（发件域名需在 Resend 完成 SPF/DKIM 验证）。
 2. **无支付**：站内不提供任何支付、担保交易、资金托管能力，仅做信息发布与约见沟通。
 3. **图片上传**：单张 ≤ 5MB，仅 JPG / PNG / WebP；服务端按 `scope/{userId}/` 前缀校验归属。
 4. **KV 限流预留未接入**：`RATE` 绑定已在 `wrangler.toml` 中声明，业务侧暂未启用；如需防刷可在 `api.upload` 与 `auth` 路由加计数。

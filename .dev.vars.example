@@ -1,2 +1,13 @@
+# 会话签名与验证码哈希用的盐，至少 32 位随机串
 SESSION_SECRET=dev-session-secret-please-change
 CODE_SECRET=dev-code-secret-please-change
+
+# 邮件服务（Resend）——配置后验证码通过邮件下发
+# 获取方式：https://resend.com/api-keys
+RESEND_API_KEY=
+# 发件人，需为已在 Resend 验证的域名；本地联调可留空
+MAIL_FROM=鸭脖专栏 <noreply@example.com>
+
+# 内测开关：置为 1 时，未配置邮件服务也会在页面回显验证码
+# 正式运营前请删除该变量或置为 0，否则任何人都能自助注册
+ALLOW_TEST_CODE=1
