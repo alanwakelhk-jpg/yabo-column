@@ -1,0 +1,33 @@
+name: Deploy to Cloudflare Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: pages-deploy
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate configuration
+        run: |
+          if [ -z "${{ secrets.CF_DEPLOY_HOOK }}" ]; then
+            echo "缺少仓库 Secret: CF_DEPLOY_HOOK" >&2
+            exit 1
+          fi
+
+      - name: Trigger Cloudflare Pages build
+        run: |
+          echo "触发 Cloudflare Pages 构建..."
+          code=$(curl -sS -o /tmp/hook.json -w "%{http_code}" -X POST "${{ secrets.CF_DEPLOY_HOOK }}")
+          cat /tmp/hook.json
+          echo ""
+          if [ "$code" != "200" ]; then
+            echo "部署钩子返回 HTTP $code" >&2
+            exit 1
+          fi
+          echo "已提交构建，Cloudflare 侧会自动执行 npm run build 并发布。"
