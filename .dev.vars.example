@@ -1,0 +1,2 @@
+SESSION_SECRET=dev-session-secret-please-change
+CODE_SECRET=dev-code-secret-please-change

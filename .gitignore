@@ -1,0 +1,9 @@
+node_modules
+build
+public/build
+.cache
+.wrangler
+.dev.vars
+.env
+*.log
+.DS_Store

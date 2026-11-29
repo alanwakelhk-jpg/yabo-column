@@ -1,0 +1,32 @@
+{
+  "name": "yabo-column",
+  "private": true,
+  "sideEffects": false,
+  "type": "module",
+  "scripts": {
+    "build": "remix build",
+    "dev": "remix dev --manual -c \"npm run start\"",
+    "start": "wrangler pages dev ./public --port 8788",
+    "deploy": "npm run build && wrangler pages deploy ./public --project-name yabo-column",
+    "db:local": "wrangler d1 migrations apply yabo-db --local",
+    "db:remote": "wrangler d1 migrations apply yabo-db --remote",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remix-run/cloudflare": "^2.15.2",
+    "@remix-run/cloudflare-pages": "^2.15.2",
+    "@remix-run/react": "^2.15.2",
+    "isbot": "^5.1.17",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20241218.0",
+    "@remix-run/dev": "^2.15.2",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "typescript": "^5.7.2",
+    "wrangler": "^3.95.0"
+  },
+  "engines": { "node": ">=20" }
+}

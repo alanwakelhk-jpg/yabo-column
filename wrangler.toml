@@ -1,0 +1,19 @@
+name = "yabo-column"
+compatibility_date = "2025-01-01"
+compatibility_flags = ["nodejs_compat"]
+pages_build_output_dir = "./public"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "yabo-db"
+database_id = "8a5d89c2-4142-4456-baa5-3bfb6b76c07d"
+
+# R2 需先在 Cloudflare Dashboard 启用 R2（错误码 10042）
+# 开通后把下面三行取消注释并重新部署，图片上传即恢复
+# [[r2_buckets]]
+# binding = "BUCKET"
+# bucket_name = "yabo-media"
+
+[[kv_namespaces]]
+binding = "RATE"
+id = "a72c5056fe6b41b1bdfdb70ccab79514"
